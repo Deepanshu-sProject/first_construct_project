@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">SitePulse</string>
+    <string name="tagline">Construction Material Wastage &amp; CCTV Telemetry</string>
+    <string name="sign_in_title">SitePulse Command</string>
+    <string name="sign_in_subtitle">Track daily construction material consumption, detect wastage early, and analyze live CCTV feeds with AI vision.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_overview">Overview</string>
+    <string name="nav_cctv">CCTV</string>
+    <string name="nav_logs">Logs</string>
+    <string name="nav_reports">Reports</string>
+    <string name="action_log_usage">Log Usage</string>
+    <string name="action_scan_cctv">Scan CCTV</string>
+    <string name="action_add_camera">Add Camera</string>
+    <string name="action_analyze_wastage">AI Wastage Audit</string>
+    <string name="action_save_to_logs">Save to Daily Logs</string>
+    <string name="camera_permission_title">Camera Access Needed</string>
+    <string name="camera_permission_rationale">Grant camera permission to monitor a material yard directly from this device and capture frames for AI usage analysis.</string>
+    <string name="camera_permission_grant">Allow Camera</string>
+    <string name="empty_logs_title">No Material Logs Yet</string>
+    <string name="empty_logs_body">Log daily deliveries, usage, and wastage manually or scan a CCTV feed to auto-populate daily consumption.</string>
+    <string name="empty_cameras_title">No CCTV Cameras Added</string>
+    <string name="empty_cameras_body">Connect a local IP camera snapshot URL or use this device camera to monitor daily material usage.</string>
+    <string name="empty_scans_title">No AI Scan Reports Yet</string>
+    <string name="empty_scans_body">Capture a CCTV frame or compare morning and evening snapshots to generate AI usage reports.</string>
+</resources>

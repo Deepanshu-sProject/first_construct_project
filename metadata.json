@@ -1,0 +1,6 @@
+{
+  "name": "SitePulse",
+  "description": "Analyze construction material wastage and monitor CCTV camera feeds with AI vision to track daily site material usage.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

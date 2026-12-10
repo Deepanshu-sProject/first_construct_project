@@ -1,0 +1,191 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateKey(dateKey) {
+      return dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidCategory(category) {
+      return category in ['CEMENT', 'STEEL', 'BRICKS', 'SAND', 'AGGREGATE', 'CONCRETE', 'TIMBER', 'OTHER'];
+    }
+
+    function isValidTrackedMaterial(material) {
+      return material in ['ALL', 'CEMENT', 'STEEL', 'BRICKS', 'SAND', 'AGGREGATE', 'CONCRETE', 'TIMBER'];
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidMaterialLog(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.materialName is string && data.materialName.size() >= 1 && data.materialName.size() <= 80 &&
+             isValidCategory(data.category) &&
+             data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 20 &&
+             isValidDateKey(data.dateKey) &&
+             data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 80 &&
+             data.allocatedQty is number && data.allocatedQty >= 0 && data.allocatedQty <= 1000000 &&
+             data.usedQty is number && data.usedQty >= 0 && data.usedQty <= 1000000 &&
+             data.wastedQty is number && data.wastedQty >= 0 && data.wastedQty <= 1000000 &&
+             data.unitCost is number && data.unitCost >= 0 && data.unitCost <= 1000000 &&
+             data.source in ['MANUAL', 'CCTV_AI'] &&
+             (!('notes' in data) || data.notes == null || (data.notes is string && data.notes.size() <= 500)) &&
+             (!('cameraName' in data) || data.cameraName == null || (data.cameraName is string && data.cameraName.size() <= 80)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCctvCamera(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 80 &&
+             data.feedType in ['IP_SNAPSHOT', 'DEVICE_CAMERA'] &&
+             (!('streamUrl' in data) || data.streamUrl == null || (data.streamUrl is string && data.streamUrl.size() <= 500)) &&
+             isValidTrackedMaterial(data.trackedMaterial) &&
+             data.refreshSeconds is int && data.refreshSeconds >= 2 && data.refreshSeconds <= 300 &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCctvScan(data, userId) {
+      return data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
+             data.cameraName is string && data.cameraName.size() >= 1 && data.cameraName.size() <= 80 &&
+             data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 80 &&
+             data.scanMode in ['SINGLE_FRAME', 'DAILY_COMPARISON'] &&
+             isValidDateKey(data.dateKey) &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000 &&
+             data.recommendedAction is string && data.recommendedAction.size() >= 1 && data.recommendedAction.size() <= 500 &&
+             data.materialsCount is int && data.materialsCount >= 0 && data.materialsCount <= 100 &&
+             data.totalEstimatedUsed is number && data.totalEstimatedUsed >= 0 && data.totalEstimatedUsed <= 1000000 &&
+             data.totalEstimatedWasted is number && data.totalEstimatedWasted >= 0 && data.totalEstimatedWasted <= 1000000 &&
+             data.alerts is list && data.alerts.size() <= 10 && (data.alerts.size() == 0 || data.alerts[0] is string) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User-Scoped Subcollections ---
+    match /users/{userId} {
+
+      match /material_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'materialName', 'category', 'unit', 'dateKey', 'zone',
+                           'allocatedQty', 'usedQty', 'wastedQty', 'unitCost', 'source',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'materialName', 'category', 'unit', 'dateKey', 'zone',
+                           'allocatedQty', 'usedQty', 'wastedQty', 'unitCost', 'source',
+                           'notes', 'cameraName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidMaterialLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         isValidMaterialLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'materialName', 'category', 'unit', 'dateKey', 'zone',
+                           'allocatedQty', 'usedQty', 'wastedQty', 'unitCost',
+                           'notes', 'cameraName', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /cameras/{cameraId} {
+        allow get: if isOwner(userId) && isValidId(cameraId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(cameraId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'zone', 'feedType', 'trackedMaterial',
+                           'refreshSeconds', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'zone', 'feedType', 'streamUrl', 'trackedMaterial',
+                           'refreshSeconds', 'active', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCctvCamera(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(cameraId) &&
+                         isValidCctvCamera(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Edit camera profile
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'zone', 'feedType', 'streamUrl', 'trackedMaterial',
+                             'refreshSeconds', 'active', 'updatedAt'
+                           ]) ||
+                           // Action: Toggle active status
+                           incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(cameraId);
+      }
+
+      match /cctv_scans/{scanId} {
+        allow get: if isOwner(userId) && isValidId(scanId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(scanId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'cameraName', 'zone', 'scanMode', 'dateKey',
+                           'summary', 'recommendedAction', 'materialsCount',
+                           'totalEstimatedUsed', 'totalEstimatedWasted', 'alerts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'cameraName', 'zone', 'scanMode', 'dateKey',
+                           'summary', 'recommendedAction', 'materialsCount',
+                           'totalEstimatedUsed', 'totalEstimatedWasted', 'alerts',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCctvScan(incoming(), userId);
+
+        // Scan reports are immutable audit records; users may delete old reports but not tamper with historical AI results
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(scanId);
+      }
+    }
+  }
+}

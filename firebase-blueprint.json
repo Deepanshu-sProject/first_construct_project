@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "MaterialLog": {
+      "title": "Material Usage & Wastage Log",
+      "description": "Daily construction material allocation, usage, wastage, and cost record for a site zone.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "materialName": {
+          "type": "string",
+          "description": "Specific material name such as Portland Cement 50kg or TMT 12mm Rebar."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["CEMENT", "STEEL", "BRICKS", "SAND", "AGGREGATE", "CONCRETE", "TIMBER", "OTHER"],
+          "description": "Standardized construction material category."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Measurement unit such as bags, kg, tons, pcs, m3."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar day in YYYY-MM-DD format."
+        },
+        "zone": {
+          "type": "string",
+          "description": "Construction site zone or block."
+        },
+        "allocatedQty": {
+          "type": "number",
+          "description": "Total delivered or allocated quantity for the day."
+        },
+        "usedQty": {
+          "type": "number",
+          "description": "Quantity productively consumed during the day."
+        },
+        "wastedQty": {
+          "type": "number",
+          "description": "Quantity lost to breakage, spillage, weather, or offcuts."
+        },
+        "unitCost": {
+          "type": "number",
+          "description": "Cost per single unit in local currency."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["MANUAL", "CCTV_AI"],
+          "description": "Whether the entry was logged manually or generated from CCTV AI analysis."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional site supervisor notes or AI observations."
+        },
+        "cameraName": {
+          "type": "string",
+          "description": "Optional CCTV camera name associated with this entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "materialName",
+        "category",
+        "unit",
+        "dateKey",
+        "zone",
+        "allocatedQty",
+        "usedQty",
+        "wastedQty",
+        "unitCost",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CctvCamera": {
+      "title": "Site CCTV Camera",
+      "description": "Configured construction site CCTV feed (LAN IP HTTP snapshot endpoint or on-site device camera).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Camera display name."
+        },
+        "zone": {
+          "type": "string",
+          "description": "Monitored construction site zone."
+        },
+        "feedType": {
+          "type": "string",
+          "enum": ["IP_SNAPSHOT", "DEVICE_CAMERA"],
+          "description": "Type of camera source."
+        },
+        "streamUrl": {
+          "type": "string",
+          "description": "Optional HTTP/HTTPS JPEG snapshot URL for IP CCTV feeds."
+        },
+        "trackedMaterial": {
+          "type": "string",
+          "enum": ["ALL", "CEMENT", "STEEL", "BRICKS", "SAND", "AGGREGATE", "CONCRETE", "TIMBER"],
+          "description": "Primary material category monitored by this camera."
+        },
+        "refreshSeconds": {
+          "type": "integer",
+          "description": "Polling interval in seconds for IP snapshot feeds."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the camera is currently enabled for monitoring."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "zone",
+        "feedType",
+        "trackedMaterial",
+        "refreshSeconds",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CctvScanReport": {
+      "title": "CCTV AI Scan Report",
+      "description": "Structured Gemini Vision analysis report generated from a CCTV frame or morning-vs-evening comparison.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "cameraName": {
+          "type": "string",
+          "description": "Name of camera or source scanned."
+        },
+        "zone": {
+          "type": "string",
+          "description": "Site zone scanned."
+        },
+        "scanMode": {
+          "type": "string",
+          "enum": ["SINGLE_FRAME", "DAILY_COMPARISON"],
+          "description": "Whether the scan evaluated one frame or compared start-of-day vs end-of-day frames."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Calendar day in YYYY-MM-DD format."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise AI summary of visible material usage and wastage."
+        },
+        "recommendedAction": {
+          "type": "string",
+          "description": "Actionable site recommendation to reduce wastage."
+        },
+        "materialsCount": {
+          "type": "integer",
+          "description": "Number of distinct material groups detected."
+        },
+        "totalEstimatedUsed": {
+          "type": "number",
+          "description": "Sum of estimated units consumed across detected materials."
+        },
+        "totalEstimatedWasted": {
+          "type": "number",
+          "description": "Sum of estimated units wasted across detected materials."
+        },
+        "alerts": {
+          "type": "array",
+          "description": "Bounded list (max 10) of wastage hazard alerts detected in the CCTV footage."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "cameraName",
+        "zone",
+        "scanMode",
+        "dateKey",
+        "summary",
+        "recommendedAction",
+        "materialsCount",
+        "totalEstimatedUsed",
+        "totalEstimatedWasted",
+        "alerts",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/material_logs/{logId}": {
+      "schema": { "$ref": "#/entities/MaterialLog" },
+      "description": "User-scoped daily construction material usage and wastage logs."
+    },
+    "/users/{userId}/cameras/{cameraId}": {
+      "schema": { "$ref": "#/entities/CctvCamera" },
+      "description": "User-scoped site CCTV camera profiles."
+    },
+    "/users/{userId}/cctv_scans/{scanId}": {
+      "schema": { "$ref": "#/entities/CctvScanReport" },
+      "description": "User-scoped history of AI CCTV inspection scans."
+    }
+  }
+}
